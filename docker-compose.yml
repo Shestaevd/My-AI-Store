@@ -1,0 +1,102 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=32768
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /bin/ollama serve &
+        pid=$!
+        sleep 5
+        ollama pull qwen3.5:4b
+        ollama pull llama3.2
+        ollama pull gemma4:e4b
+        wait $$pid
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - ai-net
+
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      - "8888:8080"
+    volumes:
+      - ${AI_DATA_DIR:-E:\ai_crap}\SearXNG\config:/etc/searxng:rw
+      - ${AI_DATA_DIR:-E:\ai_crap}\SearXNG\data:/var/cache/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8888/
+      - SEARXNG_CONTACT_URL=mailto:admin@example.com
+    configs:
+      - source: searxng_settings
+        target: /etc/searxng/settings.yml
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    networks:
+      - ai-net
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:slim
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ${AI_DATA_DIR:-E:\ai_crap}\open-webui:/app/backend/data
+    environment:
+      - ENABLE_PERSISTENT_CONFIG=False
+      - OLLAMA_BASE_URL=http://ollama:11434
+
+      - ENABLE_WEB_SEARCH=True
+      - WEB_SEARCH_ENGINE=searxng
+      - SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>
+      - WEB_SEARCH_RESULT_COUNT=10
+      - WEB_SEARCH_CONCURRENT_REQUESTS=10
+
+      - ENABLE_API_KEYS=True
+      - USER_PERMISSIONS_FEATURES_API_KEYS=True
+      - ENABLE_API_KEYS_ENDPOINT_RESTRICTIONS=False
+    depends_on:
+      - ollama
+      - searxng
+    networks:
+      - ai-net
+
+configs:
+  searxng_settings:
+    content: |
+      use_default_settings: true
+      server:
+        secret_key: "xbhoJ8vtJNw7fLcnT4xSRrRPesvbsK"
+        limiter: false
+        image_proxy: true
+      search:
+        safe_search: 0
+        autocomplete: ""
+        formats:
+          - html
+          - json
+
+networks:
+  ai-net:
+    driver: bridge
+volumes:
+  ollama-data:

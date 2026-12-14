@@ -36,8 +36,8 @@ services:
     ports:
       - "8888:8080"
     volumes:
-      - ${AI_DATA_DIR:-E:\ai_crap}\SearXNG\config:/etc/searxng:rw
-      - ${AI_DATA_DIR:-E:\ai_crap}\SearXNG\data:/var/cache/searxng:rw
+      - ${AI_DATA_DIR}\SearXNG\config:/etc/searxng:rw
+      - ${AI_DATA_DIR}\SearXNG\data:/var/cache/searxng:rw
     environment:
       - SEARXNG_BASE_URL=http://localhost:8888/
       - SEARXNG_CONTACT_URL=mailto:admin@example.com
@@ -60,7 +60,7 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ${AI_DATA_DIR:-E:\ai_crap}\open-webui:/app/backend/data
+      - ${AI_DATA_DIR}\open-webui:/app/backend/data
     environment:
       - ENABLE_PERSISTENT_CONFIG=False
       - OLLAMA_BASE_URL=http://ollama:11434
